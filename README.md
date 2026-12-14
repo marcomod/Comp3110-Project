@@ -35,11 +35,11 @@ Submit the GitHub repository link and an IEEE double-column report on Brightspac
 
 ## Team
 
-- **Marco Modestino** owns the SimHash shortlist, match resolution, CLI output, and integration of scoring and split detection. He decides which matches to accept, preserves existing matches when adding splits, and tests edits, moves, deletions, and splits through the CLI. He prepares both datasets, runs the baseline and completed matcher on each, and makes the team intro slide.
+- **Marco Modestino** owns the SimHash shortlist, match resolution, CLI output, and integration of scoring and split detection. He decides which matches to accept, preserves existing matches when adding splits, and tests edits, moves, deletions, and splits through the CLI. He prepares both datasets and writes the loader for the instructor's `eclipseTest` XML, including `<ALT>` entries for split lines. He runs the baseline and completed matcher on each dataset and makes the team intro slide.
 - **Matteo Muscat** implements and tests content and context similarity scoring and sends Zihe a short explanation for the report.
 - **Zihe Zhao** implements and tests line split detection and writes the IEEE report using the team's notes and evaluation results.
-- **Christopher Chalmers** builds and tests the XML evaluator and shares a sample XML file so Marco can format the group dataset labels. He uses Marco's runs to prepare separate results tables for both datasets and picks examples of mismatches for Zihe's report.
+- **Christopher Chalmers** builds and tests the evaluator using the group file pairs and XML labels. He uses Marco's runs to prepare separate results tables for both datasets and picks examples of mismatches for Zihe's report.
 
-Marco handles all five old/new file pairs in the group dataset and verifies ten mappings by hand for each pair, for a total of 50 mappings.
+Marco handles all five old/new file pairs in the group dataset and verifies at least 50 mappings by hand across the pairs.
 
 The project is due December 20.

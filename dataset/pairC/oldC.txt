@@ -1,0 +1,19 @@
+import java.math.BigDecimal;
+
+public class ShippingQuote {
+    private static final BigDecimal BASE_RATE = new BigDecimal("5.00");
+    private static final BigDecimal EXPRESS_FEE = new BigDecimal("8.00");
+    private static final BigDecimal LEGACY_FEE = new BigDecimal("1.50");
+
+    public BigDecimal quote(BigDecimal weight, boolean express) {
+        BigDecimal total = BASE_RATE.add(weight);
+        if (express) {
+            total = total.add(EXPRESS_FEE);
+        }
+        return total.add(LEGACY_FEE);
+    }
+
+    public boolean shipsFree(BigDecimal orderTotal) {
+        return orderTotal.compareTo(new BigDecimal("50.00")) >= 0;
+    }
+}

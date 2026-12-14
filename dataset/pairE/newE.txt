@@ -1,0 +1,22 @@
+WITH active_customers AS (
+    SELECT id, name
+    FROM customers
+    WHERE active = 1
+),
+paid_orders AS (
+    SELECT customer_id, total_cents
+    FROM orders
+    WHERE status = 'paid'
+      AND created_at >= date(:as_of, '-60 days')
+      AND refunded_at IS NULL
+),
+customer_totals AS (
+    SELECT customer_id, SUM(total_cents) AS revenue_cents
+    FROM paid_orders
+    GROUP BY customer_id
+    HAVING SUM(total_cents) > 0
+)
+SELECT active_customers.name, customer_totals.revenue_cents
+FROM customer_totals
+JOIN active_customers ON active_customers.id = customer_totals.customer_id
+ORDER BY customer_totals.revenue_cents DESC, active_customers.name;

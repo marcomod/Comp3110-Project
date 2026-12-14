@@ -1,0 +1,22 @@
+import java.math.BigDecimal;
+
+public class ShippingQuote {
+    private static final BigDecimal BASE_RATE = new BigDecimal("6.00");
+    private static final BigDecimal EXPRESS_FEE = new BigDecimal("8.00");
+    private static final BigDecimal FREE_THRESHOLD = new BigDecimal("60.00");
+
+    public boolean shipsFree(BigDecimal orderTotal) {
+        return orderTotal.compareTo(FREE_THRESHOLD) >= 0;
+    }
+
+    public BigDecimal quote(BigDecimal weight, boolean express) {
+        if (weight.signum() < 0) {
+            throw new IllegalArgumentException("weight must be nonnegative");
+        }
+        BigDecimal total = BASE_RATE.add(weight);
+        if (express) {
+            total = total.add(EXPRESS_FEE);
+        }
+        return total;
+    }
+}
