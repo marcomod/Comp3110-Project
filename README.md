@@ -29,6 +29,19 @@ Store at least five old/new file pairs in `dataset/`. Include both versions of e
 
 Compare the unchanged-line baseline and the completed matcher on both the instructor's dataset and the group dataset. Report results for each dataset separately. Include the total number of expected mappings, correct and incorrect counts, accuracy, and an analysis of failures. Count a missing prediction as incorrect. A prediction of `-1` is correct when the expected mapping is also `-1`.
 
+### Load the instructor dataset
+
+Pass the extracted `eclipseTest` folder to the loader.
+
+```python
+from instructor_xml import load_instructor_dataset
+
+for comparison in load_instructor_dataset("../eclipseTest"):
+    print(comparison.old_file, comparison.new_file, comparison.checked)
+```
+
+Each comparison pairs version 1 with a later version. `checked` reflects that target version's XML flag, and unchecked comparisons retain their labels. Each mapping exposes `old_line`, `new_line`, and `alternate_new_lines` for the XML's `<ALT>` entries. A `new_line` of `-1` marks a deletion.
+
 ## Submission
 
 Submit the GitHub repository link and an IEEE double-column report on Brightspace. Give the instructor and TAs access to the repository, which should include the source code, dataset, and run instructions. Submit one PowerPoint slide with all four members' names and photos.
