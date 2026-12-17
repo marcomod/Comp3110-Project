@@ -42,6 +42,17 @@ for comparison in load_instructor_dataset("../eclipseTest"):
 
 Each comparison pairs version 1 with a later version. `checked` reflects that target version's XML flag, and unchecked comparisons retain their labels. Each mapping exposes `old_line`, `new_line`, and `alternate_new_lines` for the XML's `<ALT>` entries. A `new_line` of `-1` marks a deletion.
 
+### Export inputs for the XML evaluator
+
+Run the export with the group dataset folder or the extracted instructor dataset. Choose a new output directory for each run.
+
+```sh
+python3 export_evaluation_inputs.py group dataset ../group-evaluation
+python3 export_evaluation_inputs.py instructor ../eclipseTest ../instructor-evaluation
+```
+
+Each case has an `expected.xml` answer key and a `predicted.xml` file from the current matcher CLI. The `cases.csv` manifest lists the two source files and the instructor's `checked` flag. Every split destination has its own XML mapping with the same old line number.
+
 ## Submission
 
 Submit the GitHub repository link and an IEEE double-column report on Brightspace. Give the instructor and TAs access to the repository, which should include the source code, dataset, and run instructions. Submit one PowerPoint slide with all four members' names and photos.
