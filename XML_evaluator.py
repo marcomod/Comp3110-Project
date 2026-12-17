@@ -68,9 +68,9 @@ for i in range(len(pairBaseOld)):
         failings+=1
 
 print("Number of failed matches:",failings)
-if(failings!=0):# calculates our percent
-    print(100-(failings/len(pairBaseOld))*100,"٪ Equal")
+if(len(pairBaseOld)!=0):# prevents divison by zero
+    print(100-(failings/len(pairBaseOld))*100,"٪ Equal") # percent calculation
 else:
-    print("100 ٪ Equal")
+    print("BaseFile Empty")
     
 
