@@ -121,18 +121,22 @@ class EvaluationInputsTest(unittest.TestCase):
 """,
                 encoding="utf-8",
             )
-            output = Path(directory) / "export"
-
-            subprocess.run(
-                [sys.executable, str(EXPORTER), "--baseline", "instructor", dataset, output],
-                check=True,
-                capture_output=True,
-            )
-
-            self.assertEqual(read_pairs(output / "Example_2/expected.xml"), [(2, 2), (2, 3)])
-            self.assertEqual(read_pairs(output / "Example_2/predicted.xml"), [(2, -1)])
-            with (output / "cases.csv").open(encoding="utf-8", newline="") as manifest:
-                row, = csv.DictReader(manifest)
-            self.assertEqual(row["checked"], "false")
-            self.assertEqual(row["old_file"], "Example_1.java")
-            self.assertEqual(row["new_file"], "Example_2.java")
+            split = [(2, 2), (2, 3)]
+            for mode, options, predictions in (
+                ("baseline", ["--baseline"], [(2, -1)]),
+                ("default", [], split),
+            ):
+                with self.subTest(mode=mode):
+                    output = Path(directory) / mode
+                    subprocess.run(
+                        [sys.executable, str(EXPORTER), *options, "instructor", dataset, output],
+                        check=True,
+                        capture_output=True,
+                    )
+                    self.assertEqual(read_pairs(output / "Example_2/expected.xml"), split)
+                    self.assertEqual(read_pairs(output / "Example_2/predicted.xml"), predictions)
+                    with (output / "cases.csv").open(encoding="utf-8", newline="") as manifest:
+                        row, = csv.DictReader(manifest)
+                    self.assertEqual(row["checked"], "false")
+                    self.assertEqual(row["old_file"], "Example_1.java")
+                    self.assertEqual(row["new_file"], "Example_2.java")

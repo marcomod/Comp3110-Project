@@ -8,6 +8,7 @@ from typing import Callable, Optional
 
 from candidates import shortlist_candidates
 from resolver import resolve_matches
+from split_detection import detect_splits
 
 
 @dataclass
@@ -54,29 +55,32 @@ def match_lines(
 ) -> list[tuple[int, int]]:
     """Return 1-based (old, new) line mappings for the two files.
 
-    The default returns unchanged matches. A scorer receives both full lists
-    of normalized lines and a candidate's old and new line numbers. It returns
-    a similarity score between zero and one.
+    Match unchanged lines first, then resolve scored candidates if a scorer
+    is supplied. The scorer receives both normalized files and a candidate's
+    line numbers and returns a score between zero and one. Finally, add split
+    destinations while preserving the matches already made.
     """
     old_normalized = [normalize_line(line) for line in old_lines]
     new_normalized = [normalize_line(line) for line in new_lines]
     diff = _diff_normalized_lines(old_normalized, new_normalized)
-    if score_pair is None:
-        return diff.matches
-
-    shortlists = shortlist_candidates(
-        old_normalized, new_normalized, diff.unmatched_old, diff.unmatched_new
-    )
-    scored_candidates = (
-        (
-            old_number,
-            new_number,
-            score_pair(old_normalized, new_normalized, old_number, new_number),
+    matches = diff.matches
+    if score_pair is not None:
+        shortlists = shortlist_candidates(
+            old_normalized, new_normalized, diff.unmatched_old, diff.unmatched_new
         )
-        for old_number, new_numbers in shortlists.items()
-        for new_number in new_numbers
-    )
-    return sorted(diff.matches + resolve_matches(scored_candidates))
+        scored_candidates = (
+            (
+                old_number,
+                new_number,
+                score_pair(old_normalized, new_normalized, old_number, new_number),
+            )
+            for old_number, new_numbers in shortlists.items()
+            for new_number in new_numbers
+        )
+        matches.extend(resolve_matches(scored_candidates))
+
+    splits = detect_splits(old_lines, new_lines, matches)
+    return sorted(matches + splits)
 
 
 def main() -> None:
