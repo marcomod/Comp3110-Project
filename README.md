@@ -81,11 +81,3 @@ Submit the GitHub repository link and an IEEE double-column report on Brightspac
 Marco handles all five old/new file pairs in the group dataset and verifies at least 50 mappings by hand across the pairs.
 
 The project is due December 20.
-
-### Score exported XML
-
-```sh
-python XML_evaluator.py ../group-baseline/pairA/expected.xml ../group-baseline/pairA/predicted.xml
-```
-
-`XML_evaluator.XMLevaluator(expected_path, predicted_path)` returns `(incorrect, correct, percent)`. For mismatch details, import `evaluator.evaluate` instead: it returns an `Evaluation` with `correct`, `incorrect`, `percent`, and `mismatches` attributes. Each mismatch includes the old line and expected and predicted destination sets. Each labeled old line counts once, and its complete set of destinations must match. Missing predictions are incorrect; predictions for unlabeled old lines are ignored. An empty answer key yields a percentage of `-1` (undefined). Malformed XML or invalid line numbers raise an error.
