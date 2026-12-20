@@ -69,13 +69,43 @@ class EvaluationTest(unittest.TestCase):
         self.assertEqual(scores.status, "review")
         self.assertTrue(issues)
 
-    def test_cli_imports_evaluator_and_separates_modes_and_unchecked_cases(self):
+    def make_group(self):
         group = self.root / "dataset"
         pair = group / "pairA"
         pair.mkdir(parents=True)
         (pair / "oldA.txt").write_text("same\nremoved\n")
         (pair / "newA.txt").write_text("same\n")
         (pair / "lineMappingsA.xml").write_bytes(_mapping_xml([(2, -1)]))
+        return group
+
+    def test_cli_counts_a_split_once_with_the_bundled_evaluator(self):
+        instructor = self.root / "eclipseTest"
+        instructor.mkdir()
+        (instructor / "Demo_1.java").write_text("else if (ready)\n")
+        (instructor / "Demo_2.java").write_text("else\nif (ready)\n")
+        (instructor / "Demo.xml").write_text(
+            """<TEST FILE="Demo.java">
+            <VERSION NUMBER="1" CHECKED="TRUE"/>
+            <VERSION NUMBER="2" CHECKED="TRUE">
+                <LOCATION ORIG="1" NEW="1"><ALT NEW="2"/></LOCATION>
+            </VERSION>
+            </TEST>"""
+        )
+        output = self.root / "results"
+        subprocess.run(
+            [sys.executable, Path(__file__).with_name("run_evaluation.py"), output,
+             "--group", self.make_group(), "--instructor", instructor],
+            check=True, capture_output=True,
+        )
+        with (output / "results.csv").open(newline="") as stream:
+            rows = [r for r in csv.DictReader(stream) if r["case"] == "Demo_2"]
+        self.assertEqual(
+            {r["mode"]: (r["evaluator_total"], r["evaluator_correct"], r["status"]) for r in rows},
+            {"baseline": ("1", "0", "ok"), "default": ("1", "1", "ok")},
+        )
+
+    def test_cli_imports_evaluator_and_separates_modes_and_unchecked_cases(self):
+        group = self.make_group()
         instructor = self.root / "eclipseTest"
         instructor.mkdir()
         for version in (1, 2, 3):
