@@ -1,0 +1,19 @@
+const DEFAULT_LIMIT = 8;
+const PAGE_TITLE = "Reading list";
+
+function visibleEntries(entries, limit = DEFAULT_LIMIT) {
+  const published = entries.filter((entry) => entry.published);
+  const sorted = [...published].sort((a, b) => b.year - a.year);
+  return sorted.slice(0, limit);
+}
+
+function formatEntry(entry) {
+  return entry.title.trim() + " (" + entry.year + ")";
+}
+
+function renderList(entries) {
+  const rows = visibleEntries(entries).map(formatEntry);
+  return [PAGE_TITLE, ...rows].join("\n");
+}
+
+module.exports = { renderList };

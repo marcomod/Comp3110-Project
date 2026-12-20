@@ -85,6 +85,10 @@ def main() -> None:
     )
     parser.add_argument("old_file", type=Path, help="path to the older version")
     parser.add_argument("new_file", type=Path, help="path to the newer version")
+    parser.add_argument(
+        "--baseline", action="store_true",
+        help="match only lines unchanged after case and whitespace normalization",
+    )
     args = parser.parse_args()
 
     try:
@@ -95,8 +99,13 @@ def main() -> None:
     except (OSError, UnicodeError) as error:
         parser.error(str(error))
 
+    if args.baseline:
+        matches = find_unchanged_lines(old_lines, new_lines).matches
+    else:
+        matches = match_lines(old_lines, new_lines)
+
     matches_by_old_line: dict[int, list[int]] = {}
-    for old_number, new_number in match_lines(old_lines, new_lines):
+    for old_number, new_number in matches:
         matches_by_old_line.setdefault(old_number, []).append(new_number)
 
     for old_number in range(1, len(old_lines) + 1):

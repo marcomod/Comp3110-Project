@@ -8,9 +8,12 @@ Use Python 3.9 or newer. The starter uses only the standard library. From the re
 
 ```sh
 python3 lhdiff.py old.txt new.txt
+python3 lhdiff.py --baseline old.txt new.txt
 ```
 
 The starter CLI prints an `old-new` pair for each old line. For example, `4-5` maps old line 4 to new line 5, and `6--1` means old line 6 has no match.
+
+Use `--baseline` to match only unchanged lines in order after normalizing case and whitespace. This skips candidate selection, scoring and split detection. Both commands currently give the same results while the scorer and split detector are being integrated.
 
 In Python, `lhdiff.match_lines(old_lines, new_lines)` takes two lists of lines and returns 1-based `(old_line, new_line)` pairs. Pass a `score_pair` callback to score shortlisted candidates and resolve competing matches.
 
@@ -29,17 +32,52 @@ Store at least five old/new file pairs in `dataset/`. Include both versions of e
 
 Compare the unchanged-line baseline and the completed matcher on both the instructor's dataset and the group dataset. Report results for each dataset separately. Include the total number of expected mappings, correct and incorrect counts, accuracy, and an analysis of failures. Count a missing prediction as incorrect. A prediction of `-1` is correct when the expected mapping is also `-1`.
 
+### Load the instructor dataset
+
+Pass the extracted `eclipseTest` folder to the loader.
+
+```python
+from instructor_xml import load_instructor_dataset
+
+for comparison in load_instructor_dataset("../eclipseTest"):
+    print(comparison.old_file, comparison.new_file, comparison.checked)
+```
+
+Each comparison pairs version 1 with a later version. `checked` reflects that target version's XML flag, and unchecked comparisons retain their labels. Each mapping exposes `old_line`, `new_line`, and `alternate_new_lines` for the XML's `<ALT>` entries. A `new_line` of `-1` marks a deletion.
+
+### Export inputs for the XML evaluator
+
+Run the export with the group dataset folder or the extracted instructor dataset. Choose a new output directory for each run.
+
+```sh
+python3 export_evaluation_inputs.py group dataset ../group-evaluation
+python3 export_evaluation_inputs.py instructor ../eclipseTest ../instructor-evaluation
+```
+
+For a baseline comparison, export the same datasets to separate folders with `--baseline`.
+
+```sh
+python3 export_evaluation_inputs.py --baseline group dataset ../group-baseline
+python3 export_evaluation_inputs.py --baseline instructor ../eclipseTest ../instructor-baseline
+```
+
+Each case has an `expected.xml` answer key and a `predicted.xml` file. The matcher runs on both complete files. The exporter then keeps predictions only for old lines listed in the answer key. For example, Pair C has 19 old lines and 10 labeled lines.
+
+The exporter keeps every predicted destination for a labeled line, including incorrect guesses and `-1`. Each destination gets its own XML mapping with the same old line number. The `cases.csv` manifest lists the source files and the instructor's `checked` flag. Unchecked cases are included so you can review them separately.
+
+Run `python3 -m unittest discover -v` to test the matcher and both export formats. The tests use controlled scores and sample multi-line matches to check the CLI independently of the scorer and split detector.
+
 ## Submission
 
 Submit the GitHub repository link and an IEEE double-column report on Brightspace. Give the instructor and TAs access to the repository, which should include the source code, dataset, and run instructions. Submit one PowerPoint slide with all four members' names and photos.
 
 ## Team
 
-- **Marco Modestino** owns the SimHash shortlist, match resolution, CLI output, and integration of scoring and split detection. He decides which matches to accept, preserves existing matches when adding splits, and tests edits, moves, deletions, and splits through the CLI. He prepares both datasets, runs the baseline and completed matcher on each, and makes the team intro slide.
+- **Marco Modestino** owns the SimHash shortlist, match resolution, CLI output, and integration of scoring and split detection. He decides which matches to accept, preserves existing matches when adding splits, and tests edits, moves, deletions, and splits through the CLI. He prepares both datasets and writes the loader for the instructor's `eclipseTest` XML, including `<ALT>` entries for split lines. He runs the baseline and completed matcher on each dataset and makes the team intro slide.
 - **Matteo Muscat** implements and tests content and context similarity scoring and sends Zihe a short explanation for the report.
 - **Zihe Zhao** implements and tests line split detection and writes the IEEE report using the team's notes and evaluation results.
-- **Christopher Chalmers** builds and tests the XML evaluator and shares a sample XML file so Marco can format the group dataset labels. He uses Marco's runs to prepare separate results tables for both datasets and picks examples of mismatches for Zihe's report.
+- **Christopher Chalmers** builds and tests the evaluator using the group file pairs and XML labels. He uses Marco's runs to prepare separate results tables for both datasets and picks examples of mismatches for Zihe's report.
 
-Marco handles all five old/new file pairs in the group dataset and verifies ten mappings by hand for each pair, for a total of 50 mappings.
+Marco handles all five old/new file pairs in the group dataset and verifies at least 50 mappings by hand across the pairs.
 
 The project is due December 20.
