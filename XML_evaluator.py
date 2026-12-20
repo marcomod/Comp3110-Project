@@ -11,18 +11,23 @@ from pathlib import Path
 # current implementation will grade missing lines or non-matching as failures, checking for equality.    #
 #--------------------------------------------------------------------------------------------------------#
 
-parser = argparse.ArgumentParser( # for our command line arguments
-        description="Print validity of base-test line pairs, comparing calculated results to base answer key."
-    )
-parser.add_argument("base_file", type=Path, help="path to the baseline version")
-parser.add_argument("test_file", type=Path, help="path to the calculated version")
-args = parser.parse_args()
+def main():
+    parser = argparse.ArgumentParser( # for our command line arguments
+            description="Print validity of base-test line pairs, comparing calculated results to base answer key."
+        )
+    parser.add_argument("base_file", type=Path, help="path to the baseline version")
+    parser.add_argument("test_file", type=Path, help="path to the calculated version")
+    args = parser.parse_args()
+    
 
-try:
-    base_file = args.base_file.open(encoding="utf-8")
-    test_file = args.test_file.open(encoding="utf-8")
-except (OSError, UnicodeError) as error:
-    parser.error(str(error))
+    try:
+        base_file = args.base_file.open(encoding="utf-8")
+        test_file = args.test_file.open(encoding="utf-8")
+    except (OSError, UnicodeError) as error:
+
+        parser.error(str(error))
+    failings,correct,percent=XMLevaluator(base_file,test_file)
+    print("Failings:",failings,"Correct Count:",correct, "Equality Percent:",percent,"%")
 
 def XMLevaluator(base_file,test_file): #start of evaluation function, takes two Path's
     tree = ET.parse(base_file) # declares our XML trees and their roots
@@ -51,7 +56,7 @@ def XMLevaluator(base_file,test_file): #start of evaluation function, takes two 
         pairTestNew.append(new.text)
 
 
-#  for x in pairBaseOld,pairBaseNew,pairTestOld,pairTestNew:  # prints out our arrays for visibility's sake, uncomment for feedback data
+    #  for x in pairBaseOld,pairBaseNew,pairTestOld,pairTestNew:  # prints out our arrays for visibility's sake, uncomment for feedback data
         #print(x)
 
     for i in range(len(pairBaseOld)):
@@ -86,7 +91,10 @@ def XMLevaluator(base_file,test_file): #start of evaluation function, takes two 
         percent=-1#signifies empty files
     #print("Number of failed matches:",failings)
     return(failings,correct,percent)
-# End of Function
+    # End of Function
 
-failings,correct,percent=XMLevaluator(base_file,test_file)
-print("Failings:",failings,"Correct Count:",correct, "Equality Percent:",percent,"%")
+
+
+
+if __name__ == "__main__":
+    main()
