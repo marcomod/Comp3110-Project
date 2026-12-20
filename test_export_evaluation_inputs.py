@@ -70,12 +70,26 @@ class EvaluationInputsTest(unittest.TestCase):
             self.assertEqual([row["case"] for row in rows], [f"pair{x}" for x in "ABCDE"])
             for row in rows:
                 with self.subTest(case=row["case"]):
-                    labeled = {old for old, _ in read_pairs(output / row["expected"])}
+                    expected = read_pairs(output / row["expected"])
+                    labeled = {old for old, _ in expected}
                     predictions = read_pairs(output / row["predicted"])
                     self.assertEqual({old for old, _ in predictions}, labeled)
+
+                    # Export what the matcher actually found, even when the key disagrees.
+                    command = [
+                        sys.executable, str(EXPORTER.with_name("lhdiff.py")),
+                        dataset / row["old_file"], dataset / row["new_file"],
+                    ]
+                    raw = subprocess.check_output(command, text=True).splitlines()
+                    self.assertEqual(
+                        [f"{old}-{new}" for old, new in predictions],
+                        [line for line in raw if int(line.partition("-")[0]) in labeled],
+                    )
                     if row["case"] == "pairC":
                         self.assertEqual(len(labeled), 10)
-                        self.assertIn((6, -1), predictions)
+                        self.assertIn((6, -1), expected)
+                        baseline = subprocess.check_output([*command, "--baseline"], text=True)
+                        self.assertIn("6--1", baseline.splitlines())
 
     def test_filter_keeps_wrong_and_repeated_destinations_without_filling_gaps(self):
         labels = b"""<linemappings>
