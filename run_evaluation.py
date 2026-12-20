@@ -31,7 +31,7 @@ class Scores(NamedTuple):
 
 
 def load_evaluator(path):
-    """Load a separate checkout of the evaluator until it lands on main."""
+    """Load the bundled XML evaluator or an alternative supplied with --evaluator."""
     if not path.is_file():
         raise FileNotFoundError(f"Missing {path}. Use --evaluator to point to XML_evaluator.py")
     spec = importlib.util.spec_from_file_location("XML_evaluator", path)

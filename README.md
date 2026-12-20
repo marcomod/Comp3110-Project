@@ -1,14 +1,14 @@
 # COMP 3110 LHDiff
 
-We're building a Python version of LHDiff, a language-independent tool that maps source lines between two versions of a file.
+This Python version of LHDiff tracks lines across two versions of a file without relying on a particular programming language.
 
 ## Run the matcher
 
-Use Python 3.9 or newer. The matcher uses only the standard library. From the repo root, pass the paths to two UTF-8 text files.
+Use Python 3.9 or newer. The matcher and evaluator use only the standard library. From the repository root, pass the paths to two UTF-8 text files. You can try the first pair in the group dataset.
 
 ```sh
-python3 lhdiff.py old.txt new.txt
-python3 lhdiff.py --baseline old.txt new.txt
+python3 lhdiff.py dataset/pairA/oldA.txt dataset/pairA/newA.txt
+python3 lhdiff.py --baseline dataset/pairA/oldA.txt dataset/pairA/newA.txt
 ```
 
 The CLI prints one `old-new` pair per destination. For example, `4-5` maps old line 4 to new line 5, and `6--1` means old line 6 has no match. If line 92 splits into lines 64 and 65, the CLI prints both `92-64` and `92-65`.
@@ -35,9 +35,35 @@ In Python, `lhdiff.match_lines(old_lines, new_lines)` takes two lists of lines a
 
 ## Dataset and evaluation
 
-Store at least five old/new file pairs in `dataset/`. Include both versions of each file and XML labels for at least 50 manually verified mappings across all pairs. Aim for a mix of additions, deletions, edits, and moves.
+The [group dataset](dataset/README.md) contains five file pairs and 54 manually verified old lines. The examples in `dataset/testPairings/` are separate XML test files and do not count toward those totals.
 
-Compare the unchanged-line baseline and the completed matcher on both the instructor's dataset and the group dataset. Report results for each dataset separately. Include the total number of expected mappings, correct and incorrect counts, accuracy, and an analysis of failures. Count a missing prediction as incorrect. A prediction of `-1` is correct when the expected mapping is also `-1`.
+### Run both datasets
+
+Extract the instructor's `eclipseTest` folder beside the repository. From the repository root, choose a new output folder and run the matcher and included XML evaluator together.
+
+```sh
+python3 run_evaluation.py ../evaluation
+```
+
+This runs both the baseline and the default matcher. Use `--mode baseline` or `--mode default` for just one. Use `--group` and `--instructor` to override the input paths. The optional `--evaluator` flag lets you test another checker.
+
+- `summary.csv` gives separate totals for the group pairs, checked instructor cases and unchecked instructor cases. Each labeled old line has equal weight.
+- `results.csv` lists each comparison. The `evaluator_` columns show the XML evaluator's numbers. The runner independently checks the counts and marks any disagreement as `review`.
+- `mismatches.csv` lists the expected and predicted destinations for each incorrect old line.
+
+The runner saves the XML files and manifests under `baseline/` and `default/`. It stops if an answer key is empty. If the counts disagree, it keeps both results and prints a warning.
+
+### Check one pair
+
+The XML evaluator takes the answer key first and the predictions second. This example checks Pair A from the default run.
+
+```sh
+python3 XML_evaluator.py ../evaluation/default/group/pairA/expected.xml ../evaluation/default/group/pairA/predicted.xml
+```
+
+Each labeled old line counts once. If the key maps line 92 to both 64 and 65, the prediction must assign exactly those two destinations to line 92, in either order. Missing predictions are incorrect. A prediction of `-1` is correct only for a labeled deletion. The evaluator ignores predictions for unlabeled old lines.
+
+In Python, `XML_evaluator.XMLevaluator(expected_path, predicted_path)` returns `(incorrect, correct, percent)`. For mismatch details, call `evaluator.evaluate(expected_path, predicted_path)`. Its result also includes `mismatches` with the old line and both sets of destinations. The standalone evaluator reports `-1` for an undefined percentage when the key is empty. Malformed XML or invalid line numbers raise an error.
 
 ### Load the instructor dataset
 
@@ -54,7 +80,7 @@ Each comparison pairs version 1 with a later version. `checked` reflects that ta
 
 ### Export inputs for the XML evaluator
 
-Run the export with the group dataset folder or the extracted instructor dataset. Choose a new output directory for each run.
+The runner already exports both datasets. To export XML without scoring it, run either command with a new output directory.
 
 ```sh
 python3 export_evaluation_inputs.py group dataset ../group-evaluation
@@ -72,26 +98,13 @@ Each case has an `expected.xml` answer key and a `predicted.xml` file. The match
 
 The exporter keeps every predicted destination for a labeled line, including incorrect guesses and `-1`. Each destination gets its own XML mapping with the same old line number. The `cases.csv` manifest lists the source files and the instructor's `checked` flag. Unchecked cases are included so you can review them separately.
 
-Run `python3 -m unittest discover -v` to test the matcher and both export formats. The tests cover moved edits and splits in both CLI modes, how context breaks ties between similar lines, and whether the XML export preserves the matcher's predictions.
+## Tests
 
-### Run both datasets
-
-Run the following from the repository root with the extracted `eclipseTest` folder beside the repository. While the evaluator is on a separate branch, use a temporary copy of its Python file.
+Run the test suite from the repository root. The tests include a small instructor-style example, so you can run them without downloading the Eclipse dataset.
 
 ```sh
-git fetch origin XML-Evaluator
-checker_dir=$(mktemp -d)
-git show origin/XML-Evaluator:XML_evaluator.py > "$checker_dir/XML_evaluator.py"
-python3 run_evaluation.py ../evaluation --evaluator "$checker_dir/XML_evaluator.py"
+python3 -m unittest discover -v
 ```
-
-Choose a new output folder each time. If `XML_evaluator.py` is already beside the runner, omit `--evaluator`. Override the dataset paths with `--group` and `--instructor`. The runner tests both CLI modes by default. Use `--mode baseline` or `--mode default` for a single run.
-
-- `summary.csv` separates the group pairs, checked instructor cases and unchecked instructor cases. Totals weight each labeled old line equally.
-- `results.csv` lists each comparison. The `evaluator_` columns show the checker's numbers. The other counts check each old line once and require its entire set of destinations to match. A `review` status flags a disagreement. Check the case before reporting results.
-- `mismatches.csv` lists expected and predicted destinations for each incorrect old line. A missing prediction differs from an explicit deletion (`-1`).
-
-Each mode's folder also contains the XML inputs and manifests. An empty answer key stops the run. A scoring disagreement prints a warning and preserves both results for review.
 
 ## Submission
 
