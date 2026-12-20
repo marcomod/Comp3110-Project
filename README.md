@@ -11,11 +11,11 @@ python3 lhdiff.py old.txt new.txt
 python3 lhdiff.py --baseline old.txt new.txt
 ```
 
-The starter CLI prints an `old-new` pair for each old line. For example, `4-5` maps old line 4 to new line 5, and `6--1` means old line 6 has no match.
+The CLI prints one `old-new` pair per destination. For example, `4-5` maps old line 4 to new line 5, and `6--1` means old line 6 has no match. If line 92 splits into lines 64 and 65, the CLI prints both `92-64` and `92-65`.
 
-Use `--baseline` to match only unchanged lines in order after normalizing case and whitespace. This skips candidate selection, scoring and split detection. Both commands currently give the same results while the scorer and split detector are being integrated.
+Use `--baseline` to match only unchanged lines in order after normalizing case and whitespace. By default, the CLI also looks for old lines split across two to six consecutive nonblank lines. Their combined text must match the old line after ignoring case and whitespace.
 
-In Python, `lhdiff.match_lines(old_lines, new_lines)` takes two lists of lines and returns 1-based `(old_line, new_line)` pairs. Pass a `score_pair` callback to score shortlisted candidates and resolve competing matches.
+In Python, `lhdiff.match_lines(old_lines, new_lines)` takes two lists of lines and returns 1-based `(old_line, new_line)` pairs. Pass a `score_pair` callback to score shortlisted candidates and resolve competing matches before split detection. A split can extend an existing match but cannot take a line already matched to a different old line.
 
 ## Progress
 
@@ -23,7 +23,7 @@ In Python, `lhdiff.match_lines(old_lines, new_lines)` takes two lists of lines a
 - [x] Build the SimHash shortlist and integrate it with match resolution in `match_lines()` through the scoring callback.
 - [ ] Implement content and context similarity scoring and connect it to the CLI for edited and moved lines.
 - [x] Display a mapping for every old line using 1-based line numbers and `-1` for unmatched lines.
-- [ ] Detect lines that split across multiple lines in the new file.
+- [x] Detect lines that split across multiple lines in the new file.
 - [ ] Collect the XML dataset and evaluate against both datasets.
 
 ## Dataset and evaluation
@@ -65,7 +65,7 @@ Each case has an `expected.xml` answer key and a `predicted.xml` file. The match
 
 The exporter keeps every predicted destination for a labeled line, including incorrect guesses and `-1`. Each destination gets its own XML mapping with the same old line number. The `cases.csv` manifest lists the source files and the instructor's `checked` flag. Unchecked cases are included so you can review them separately.
 
-Run `python3 -m unittest discover -v` to test the matcher and both export formats. The tests use controlled scores and sample multi-line matches to check the CLI independently of the scorer and split detector.
+Run `python3 -m unittest discover -v` to test the matcher and both export formats. The tests compare split output in both CLI modes and use controlled scores to check for conflicts with existing matches.
 
 ### Run both datasets
 
