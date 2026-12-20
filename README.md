@@ -2,9 +2,9 @@
 
 We're building a Python version of LHDiff, a language-independent tool that maps source lines between two versions of a file.
 
-## Run the starter
+## Run the matcher
 
-Use Python 3.9 or newer. The starter uses only the standard library. From the repo root, pass the paths to two UTF-8 text files.
+Use Python 3.9 or newer. The matcher uses only the standard library. From the repo root, pass the paths to two UTF-8 text files.
 
 ```sh
 python3 lhdiff.py old.txt new.txt
@@ -13,18 +13,25 @@ python3 lhdiff.py --baseline old.txt new.txt
 
 The CLI prints one `old-new` pair per destination. For example, `4-5` maps old line 4 to new line 5, and `6--1` means old line 6 has no match. If line 92 splits into lines 64 and 65, the CLI prints both `92-64` and `92-65`.
 
-Use `--baseline` to match only unchanged lines in order after normalizing case and whitespace. By default, the CLI also looks for old lines split across two to six consecutive nonblank lines. Their combined text must match the old line after ignoring case and whitespace.
+Both modes normalize case and whitespace and match unchanged lines in order. With `--baseline`, the matcher stops there.
 
-In Python, `lhdiff.match_lines(old_lines, new_lines)` takes two lists of lines and returns 1-based `(old_line, new_line)` pairs. Pass a `score_pair` callback to score shortlisted candidates and resolve competing matches before split detection. A split can extend an existing match but cannot take a line already matched to a different old line.
+By default, the matcher also looks for edits, moves and splits.
+
+1. For each unmatched old line, SimHash ranks the unmatched new lines by content and context and keeps up to 15 candidates.
+2. The scorer gives 70% of the weight to the line's text and 30% to nearby lines. It compares up to four nonblank lines on each side. If neither file has any surrounding lines, it uses the text alone.
+3. The matcher considers scores above 0.45, highest first. Each old and new line can be used once at this stage.
+4. Split detection looks for two to six consecutive nonblank lines whose combined text matches the old line after ignoring case and whitespace. A split can extend an existing match but cannot take a line already matched to a different old line.
+
+In Python, `lhdiff.match_lines(old_lines, new_lines)` takes two lists of lines and returns 1-based `(old_line, new_line)` pairs. Pass a custom `score_pair` callback to replace the default scorer. Pass `score_pair=None` to skip scoring and keep split detection.
 
 ## Progress
 
 - [x] Normalize case and whitespace, then use `difflib` to find unchanged lines in order and collect unmatched line numbers.
 - [x] Build the SimHash shortlist and integrate it with match resolution in `match_lines()` through the scoring callback.
-- [ ] Implement content and context similarity scoring and connect it to the CLI for edited and moved lines.
+- [x] Implement content and context similarity scoring and connect it to the CLI for edited and moved lines.
 - [x] Display a mapping for every old line using 1-based line numbers and `-1` for unmatched lines.
 - [x] Detect lines that split across multiple lines in the new file.
-- [ ] Collect the XML dataset and evaluate against both datasets.
+- [x] Collect the XML dataset and compare the baseline and default matcher on both datasets.
 
 ## Dataset and evaluation
 
@@ -65,7 +72,7 @@ Each case has an `expected.xml` answer key and a `predicted.xml` file. The match
 
 The exporter keeps every predicted destination for a labeled line, including incorrect guesses and `-1`. Each destination gets its own XML mapping with the same old line number. The `cases.csv` manifest lists the source files and the instructor's `checked` flag. Unchecked cases are included so you can review them separately.
 
-Run `python3 -m unittest discover -v` to test the matcher and both export formats. The tests compare split output in both CLI modes and use controlled scores to check for conflicts with existing matches.
+Run `python3 -m unittest discover -v` to test the matcher and both export formats. The tests cover moved edits and splits in both CLI modes, how context breaks ties between similar lines, and whether the XML export preserves the matcher's predictions.
 
 ### Run both datasets
 

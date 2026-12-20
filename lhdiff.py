@@ -1,4 +1,4 @@
-"""Starter for tracking lines between two versions of a text file."""
+"""Track unchanged, edited, moved and split lines between two file versions."""
 
 import argparse
 from dataclasses import dataclass
@@ -8,6 +8,7 @@ from typing import Callable, Optional
 
 from candidates import shortlist_candidates
 from resolver import resolve_matches
+from similarity import score_pair as default_scorer
 from split_detection import detect_splits
 
 
@@ -51,14 +52,14 @@ def match_lines(
     old_lines: list[str],
     new_lines: list[str],
     *,
-    score_pair: Optional[Callable[[list[str], list[str], int, int], float]] = None,
+    score_pair: Optional[Callable[[list[str], list[str], int, int], float]] = default_scorer,
 ) -> list[tuple[int, int]]:
     """Return 1-based (old, new) line mappings for the two files.
 
-    Match unchanged lines first, then resolve scored candidates if a scorer
-    is supplied. The scorer receives both normalized files and a candidate's
-    line numbers and returns a score between zero and one. Finally, add split
-    destinations while preserving the matches already made.
+    Match unchanged lines, score the remaining candidates using content and
+    context, then detect splits. A custom scorer receives both normalized
+    files and two 1-based line numbers and returns a score from zero to one.
+    Pass score_pair=None to skip scoring while keeping split detection.
     """
     old_normalized = [normalize_line(line) for line in old_lines]
     new_normalized = [normalize_line(line) for line in new_lines]
